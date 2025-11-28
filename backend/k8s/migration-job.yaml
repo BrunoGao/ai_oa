@@ -1,0 +1,160 @@
+---
+# Database Migration Job
+# 数据库迁移 Job - 在应用部署前运行
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ljwx-fastapi-migration-{{ .Release.Revision }}
+  labels:
+    app: ljwx-fastapi
+    component: migration
+    version: {{ .Chart.AppVersion }}
+  annotations:
+    helm.sh/hook: pre-upgrade,pre-install
+    helm.sh/hook-weight: "-5"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  # Keep completed jobs for debugging (can be changed to 0 for production)
+  ttlSecondsAfterFinished: 600  # Delete after 10 minutes
+  backoffLimit: 3  # Retry 3 times on failure
+
+  template:
+    metadata:
+      labels:
+        app: ljwx-fastapi
+        component: migration
+    spec:
+      restartPolicy: Never
+
+      # Init container to wait for database
+      initContainers:
+        - name: wait-for-db
+          image: postgres:15-alpine
+          command:
+            - sh
+            - -c
+            - |
+              until pg_isready -h ${DATABASE_HOST} -p ${DATABASE_PORT} -U ${DATABASE_USER}; do
+                echo "Waiting for database..."
+                sleep 2
+              done
+              echo "Database is ready!"
+          env:
+            - name: DATABASE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: ljwx-fastapi-config
+                  key: database_host
+            - name: DATABASE_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: ljwx-fastapi-config
+                  key: database_port
+            - name: DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ljwx-fastapi-secret
+                  key: database_user
+
+      containers:
+        - name: migration
+          image: {{ .Values.image.repository }}/ljwx-fastapi-migration:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "==================================="
+              echo "Starting database migration..."
+              echo "==================================="
+              echo "Database: ${DATABASE_NAME}"
+              echo "Version: {{ .Chart.AppVersion }}"
+              echo ""
+
+              # Show current version
+              echo "Current database version:"
+              alembic current || true
+
+              echo ""
+              echo "Running migrations..."
+              alembic upgrade head
+
+              if [ $? -eq 0 ]; then
+                echo ""
+                echo "==================================="
+                echo "✅ Migration completed successfully!"
+                echo "==================================="
+                alembic current
+              else
+                echo ""
+                echo "==================================="
+                echo "❌ Migration failed!"
+                echo "==================================="
+                exit 1
+              fi
+
+          env:
+            # Database configuration
+            - name: DATABASE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: ljwx-fastapi-config
+                  key: database_host
+            - name: DATABASE_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: ljwx-fastapi-config
+                  key: database_port
+            - name: DATABASE_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: ljwx-fastapi-config
+                  key: database_name
+            - name: DATABASE_USER
+              valueFrom:
+                secretKeyRef:
+                  name: ljwx-fastapi-secret
+                  key: database_user
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ljwx-fastapi-secret
+                  key: database_password
+
+            # Application configuration
+            - name: ENVIRONMENT
+              value: {{ .Values.environment }}
+            - name: LOG_LEVEL
+              value: {{ .Values.logLevel }}
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+---
+# ConfigMap for database migration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ljwx-fastapi-config
+data:
+  database_host: "postgres-service"
+  database_port: "5432"
+  database_name: "ljwx_fastapi"
+  environment: "production"
+
+---
+# Secret for database credentials
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ljwx-fastapi-secret
+type: Opaque
+stringData:
+  database_user: "postgres"
+  database_password: "your-secure-password-here"  # Change this!
