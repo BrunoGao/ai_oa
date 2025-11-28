@@ -1,16 +1,20 @@
 <template>
-  <aside class="w-64 bg-white h-screen fixed left-0 top-0 shadow-lg flex flex-col">
+  <aside class="w-64 h-screen fixed left-0 top-0 flex flex-col backdrop-blur-md bg-white/55 border-r border-white/30 shadow-glass" style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
     <!-- Logo Area -->
-    <div class="p-6 border-b border-gray-100">
+    <div class="p-6 border-b border-white/30">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 bg-gradient-to-br from-primary to-purple-600 rounded-xl flex items-center justify-center">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
+        <div class="icon-container w-10 h-10 rounded-xl flex items-center justify-center relative overflow-hidden">
+          <!-- Decorative glow point -->
+          <div class="glow-point absolute -top-1 -right-1"></div>
+          <div class="relative z-10 bg-gradient-to-br from-primary to-purple-600 w-9 h-9 rounded-lg flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
         </div>
         <div>
-          <h1 class="text-lg font-bold text-gray-800">Teamify</h1>
-          <p class="text-xs text-gray-500">Admin Dashboard</p>
+          <h1 class="text-lg font-bold text-gray-800 font-display">Teamify</h1>
+          <p class="text-caption text-gray-500">Admin Dashboard</p>
         </div>
       </div>
     </div>
@@ -21,31 +25,34 @@
         <li v-for="item in menuItems" :key="item.path">
           <router-link
             :to="item.path"
-            class="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group"
+            class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 group relative overflow-hidden"
             :class="isActive(item.path)
-              ? 'bg-primary text-white shadow-lg shadow-primary/30'
-              : 'text-gray-600 hover:bg-gray-50'"
+              ? 'bg-gradient-to-r from-primary to-primary-600 text-white shadow-glow'
+              : 'text-gray-600 hover:bg-white/60 hover:shadow-soft'"
           >
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <!-- Glow effect on hover for non-active items -->
+            <div v-if="!isActive(item.path)" class="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+            <svg class="w-5 h-5 relative z-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="item.icon" />
             </svg>
-            <span class="font-medium">{{ item.label }}</span>
+            <span class="font-medium text-sm relative z-10">{{ item.label }}</span>
           </router-link>
         </li>
       </ul>
     </nav>
 
     <!-- User Profile Section -->
-    <div class="p-4 border-t border-gray-100">
-      <div class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-gray-50 cursor-pointer transition-colors">
+    <div class="p-4 border-t border-white/30">
+      <div class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/60 cursor-pointer transition-all hover:shadow-soft">
         <img
-          src="https://ui-avatars.com/api/?name=Admin+User&background=6366F1&color=fff"
+          src="https://ui-avatars.com/api/?name=Admin+User&background=6A5AF9&color=fff"
           alt="User"
-          class="w-10 h-10 rounded-full"
+          class="w-9 h-9 rounded-full ring-2 ring-white/60"
         />
         <div class="flex-1 min-w-0">
           <p class="text-sm font-medium text-gray-800 truncate">Admin User</p>
-          <p class="text-xs text-gray-500">admin@teamify.com</p>
+          <p class="text-caption text-gray-500">admin@teamify.com</p>
         </div>
       </div>
     </div>

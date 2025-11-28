@@ -1,98 +1,116 @@
 <template>
-  <div class="space-y-6">
-    <!-- Stats Cards Row -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+  <div class="space-y-5">
+    <!-- Stats Cards Row (More compact height, glassmorphic) -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
       <div
         v-for="stat in stats"
         :key="stat.label"
-        class="card hover:shadow-lg transition-shadow cursor-pointer"
+        class="card-glass cursor-pointer group"
       >
         <div class="flex items-start justify-between">
-          <div>
-            <p class="text-sm text-gray-500 font-medium">{{ stat.label }}</p>
-            <h3 class="text-3xl font-bold text-gray-800 mt-2">{{ stat.value }}</h3>
-            <p class="text-sm mt-2" :class="stat.trend > 0 ? 'text-green-600' : 'text-red-600'">
-              <span>{{ stat.trend > 0 ? '↑' : '↓' }} {{ Math.abs(stat.trend) }}%</span>
-              <span class="text-gray-400 ml-1">vs last month</span>
+          <div class="flex-1">
+            <p class="text-caption text-gray-500 font-medium uppercase tracking-wide">{{ stat.label }}</p>
+            <h3 class="stat-number text-gray-800 mt-1.5">{{ stat.value }}</h3>
+            <p class="text-xs mt-2 flex items-center gap-1" :class="stat.trend > 0 ? 'text-success' : 'text-red-500'">
+              <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path v-if="stat.trend > 0" d="M5.293 9.707a1 1 0 010-1.414l4-4a1 1 0 011.414 0l4 4a1 1 0 01-1.414 1.414L11 7.414V15a1 1 0 11-2 0V7.414L6.707 9.707a1 1 0 01-1.414 0z" />
+                <path v-else d="M14.707 10.293a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 111.414-1.414L9 12.586V5a1 1 0 012 0v7.586l2.293-2.293a1 1 0 011.414 0z" />
+              </svg>
+              <span class="font-semibold">{{ Math.abs(stat.trend) }}%</span>
+              <span class="text-gray-400">vs last month</span>
             </p>
           </div>
-          <div
-            class="w-12 h-12 rounded-xl flex items-center justify-center"
-            :style="{ backgroundColor: stat.color + '20' }"
-          >
-            <svg class="w-6 h-6" :style="{ color: stat.color }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="stat.icon" />
-            </svg>
+          <div class="icon-container w-11 h-11 rounded-xl flex items-center justify-center relative">
+            <div
+              class="w-10 h-10 rounded-lg flex items-center justify-center transition-transform group-hover:scale-110"
+              :style="{ background: `linear-gradient(135deg, ${stat.color}15, ${stat.color}08)` }"
+            >
+              <svg class="w-5 h-5" :style="{ color: stat.color }" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="stat.icon" />
+              </svg>
+            </div>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Charts Row 1 -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- Teams Strength Chart -->
-      <div class="card">
-        <div class="mb-6">
-          <h3 class="text-lg font-bold text-gray-800">Teams Strength</h3>
-          <p class="text-sm text-gray-500 mt-1">Number of members per team</p>
+      <div class="chart-card">
+        <div class="mb-5 relative z-10">
+          <h3 class="text-h2 text-gray-800 font-display">Teams Strength</h3>
+          <p class="text-subtitle mt-0.5">Number of members per team</p>
         </div>
-        <TeamsBarChart />
+        <div class="relative z-10">
+          <TeamsBarChart />
+        </div>
       </div>
 
       <!-- Employees Distribution -->
-      <div class="card">
-        <div class="mb-6">
-          <h3 class="text-lg font-bold text-gray-800">Employees Distribution</h3>
-          <p class="text-sm text-gray-500 mt-1">By role and department</p>
+      <div class="chart-card">
+        <div class="mb-5 relative z-10">
+          <h3 class="text-h2 text-gray-800 font-display">Employees Distribution</h3>
+          <p class="text-subtitle mt-0.5">By role and department</p>
         </div>
-        <EmployeesCircleChart />
+        <div class="relative z-10">
+          <EmployeesCircleChart />
+        </div>
       </div>
     </div>
 
     <!-- Charts Row 2 -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
       <!-- Project Deliveries -->
-      <div class="card">
-        <div class="mb-6">
-          <h3 class="text-lg font-bold text-gray-800">Project Deliveries</h3>
-          <p class="text-sm text-gray-500 mt-1">Monthly project status trends</p>
+      <div class="chart-card">
+        <div class="mb-5 relative z-10">
+          <h3 class="text-h2 text-gray-800 font-display">Project Deliveries</h3>
+          <p class="text-subtitle mt-0.5">Monthly project status trends</p>
         </div>
-        <ProjectLineChart />
+        <div class="relative z-10">
+          <ProjectLineChart />
+        </div>
       </div>
 
       <!-- Notifications -->
       <div class="card">
-        <div class="mb-6 flex items-center justify-between">
+        <div class="mb-4 flex items-center justify-between">
           <div>
-            <h3 class="text-lg font-bold text-gray-800">Recent Notifications</h3>
-            <p class="text-sm text-gray-500 mt-1">Latest updates and alerts</p>
+            <h3 class="text-h2 text-gray-800 font-display">Recent Notifications</h3>
+            <p class="text-subtitle mt-0.5">Latest updates and alerts</p>
           </div>
-          <button class="text-primary text-sm font-medium hover:text-primary/80">View All</button>
+          <button class="text-primary text-sm font-medium hover:text-primary-600 transition-colors hover:shadow-glow px-3 py-1.5 rounded-lg hover:bg-primary/5">
+            View All
+          </button>
         </div>
-        <div class="space-y-4">
+        <div class="space-y-2 max-h-[320px] overflow-y-auto">
           <div
             v-for="notification in notifications"
             :key="notification.id"
-            class="flex items-start gap-4 p-4 rounded-xl hover:bg-gray-50 transition-colors cursor-pointer"
+            class="flex items-start gap-3 p-3 rounded-xl hover:bg-white/60 transition-all cursor-pointer border border-transparent hover:border-primary/10"
           >
             <div
-              class="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
-              :style="{ backgroundColor: notification.color + '20' }"
+              class="icon-container w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
             >
-              <svg
-                class="w-5 h-5"
-                :style="{ color: notification.color }"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+              <div
+                class="w-8 h-8 rounded-lg flex items-center justify-center"
+                :style="{ background: `linear-gradient(135deg, ${notification.color}15, ${notification.color}08)` }"
               >
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="notification.icon" />
-              </svg>
+                <svg
+                  class="w-4 h-4"
+                  :style="{ color: notification.color }"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" :d="notification.icon" />
+                </svg>
+              </div>
             </div>
             <div class="flex-1 min-w-0">
               <p class="text-sm font-medium text-gray-800">{{ notification.title }}</p>
-              <p class="text-xs text-gray-500 mt-1">{{ notification.message }}</p>
-              <p class="text-xs text-gray-400 mt-2">{{ notification.time }}</p>
+              <p class="text-caption text-gray-500 mt-0.5 line-clamp-1">{{ notification.message }}</p>
+              <p class="text-caption text-gray-400 mt-1">{{ notification.time }}</p>
             </div>
           </div>
         </div>
@@ -112,7 +130,7 @@ const stats = ref([
     label: 'Total Projects',
     value: '48',
     trend: 12,
-    color: '#6366F1',
+    color: '#6A5AF9',
     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
   },
   {
@@ -133,7 +151,7 @@ const stats = ref([
     label: 'Completion Rate',
     value: '94%',
     trend: 3,
-    color: '#8B5CF6',
+    color: '#A78BFA',
     icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
   }
 ])
@@ -144,7 +162,7 @@ const notifications = ref([
     title: 'New project assigned',
     message: 'You have been assigned to the Mobile App Redesign project',
     time: '5 minutes ago',
-    color: '#6366F1',
+    color: '#6A5AF9',
     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
   },
   {
@@ -168,7 +186,7 @@ const notifications = ref([
     title: 'Project milestone completed',
     message: 'API Integration milestone completed successfully',
     time: '1 day ago',
-    color: '#8B5CF6',
+    color: '#A78BFA',
     icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z'
   }
 ])

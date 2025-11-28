@@ -17,19 +17,28 @@ const chartOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
     axisPointer: {
-      type: 'shadow'
+      type: 'shadow',
+      shadowStyle: {
+        color: 'rgba(106, 90, 249, 0.08)'
+      }
     },
     backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderColor: '#e5e7eb',
+    borderColor: 'rgba(106, 90, 249, 0.2)',
     borderWidth: 1,
     textStyle: {
-      color: '#374151'
-    }
+      color: '#374151',
+      fontSize: 13
+    },
+    padding: 12,
+    borderRadius: 8,
+    shadowBlur: 10,
+    shadowColor: 'rgba(0, 0, 0, 0.08)'
   },
   grid: {
-    left: '3%',
-    right: '4%',
-    bottom: '3%',
+    left: '5%',
+    right: '5%',
+    bottom: '5%',
+    top: '5%',
     containLabel: true
   },
   xAxis: {
@@ -40,8 +49,13 @@ const chartOption = computed(() => ({
         color: '#e5e7eb'
       }
     },
+    axisTick: {
+      show: false
+    },
     axisLabel: {
-      color: '#6b7280'
+      color: '#6b7280',
+      fontSize: 12,
+      fontFamily: 'Inter, sans-serif'
     }
   },
   yAxis: {
@@ -54,12 +68,14 @@ const chartOption = computed(() => ({
     },
     splitLine: {
       lineStyle: {
-        color: '#f3f4f6',
+        color: 'rgba(0, 0, 0, 0.05)',
         type: 'dashed'
       }
     },
     axisLabel: {
-      color: '#6b7280'
+      color: '#9ca3af',
+      fontSize: 12,
+      fontFamily: 'Inter, sans-serif'
     }
   },
   series: [
@@ -77,17 +93,20 @@ const chartOption = computed(() => ({
           colorStops: [
             {
               offset: 0,
-              color: '#6366F1'
+              color: '#6A5AF9'
             },
             {
               offset: 1,
-              color: '#8B5CF6'
+              color: '#A78BFA'
             }
           ]
         },
-        borderRadius: [8, 8, 0, 0]
+        borderRadius: [10, 10, 0, 0],
+        shadowBlur: 8,
+        shadowColor: 'rgba(106, 90, 249, 0.3)',
+        shadowOffsetY: 4
       },
-      barWidth: '50%',
+      barWidth: '45%',
       emphasis: {
         itemStyle: {
           color: {
@@ -99,14 +118,16 @@ const chartOption = computed(() => ({
             colorStops: [
               {
                 offset: 0,
-                color: '#818CF8'
+                color: '#7B6BFA'
               },
               {
                 offset: 1,
-                color: '#A78BFA'
+                color: '#B99CFB'
               }
             ]
-          }
+          },
+          shadowBlur: 12,
+          shadowColor: 'rgba(106, 90, 249, 0.5)'
         }
       }
     }
