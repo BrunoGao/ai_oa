@@ -85,7 +85,7 @@ npm install
 npm run dev
 ```
 
-访问 http://localhost:5173
+访问 http://localhost:6115 或 http://YOUR_SERVER_IP:6115 (支持远程访问)
 
 ### 构建生产版本
 ```bash
