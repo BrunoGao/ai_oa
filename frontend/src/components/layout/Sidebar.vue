@@ -1,5 +1,9 @@
 <template>
-  <aside class="w-64 h-screen fixed left-0 top-0 flex flex-col backdrop-blur-xl bg-white/70 border-r shadow-glass z-30" style="backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.3); box-shadow: inset 2px 0 4px 0 rgba(255, 255, 255, 0.25), 4px 0 24px rgba(106, 90, 249, 0.08);">
+  <aside class="w-64 h-screen fixed left-0 top-0 flex flex-col backdrop-blur-xl border-r shadow-glass z-30 transition-colors duration-300"
+         :class="isDark ? 'bg-slate-900/40' : 'bg-white/60'"
+         :style="isDark
+           ? 'backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-right: 1px solid rgba(139, 92, 246, 0.2); box-shadow: inset 2px 0 4px 0 rgba(139, 92, 246, 0.1), 4px 0 24px rgba(106, 90, 249, 0.15);'
+           : 'backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-right: 1px solid rgba(139, 92, 246, 0.15); box-shadow: inset 2px 0 4px 0 rgba(139, 92, 246, 0.05), 4px 0 24px rgba(0, 0, 0, 0.05);'">
     <!-- Logo Area -->
     <div class="p-6 border-b border-white/30">
       <div class="flex items-center gap-3">
@@ -13,8 +17,10 @@
           </div>
         </div>
         <div>
-          <h1 class="text-lg font-bold text-gray-800 font-display">Teamify</h1>
-          <p class="text-caption text-gray-500">Admin Dashboard</p>
+          <h1 class="text-lg font-bold font-display transition-colors"
+              :class="isDark ? 'text-white/90' : 'text-gray-800'">Teamify</h1>
+          <p class="text-caption transition-colors"
+             :class="isDark ? 'text-white/50' : 'text-gray-500'">Admin Dashboard</p>
         </div>
       </div>
     </div>
@@ -28,7 +34,7 @@
             class="flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 group relative overflow-hidden"
             :class="isActive(item.path)
               ? 'bg-gradient-to-r from-primary to-primary-600 text-white shadow-glow'
-              : 'text-gray-600 hover:bg-white/60 hover:shadow-soft'"
+              : isDark ? 'text-white/60 hover:bg-white/10 hover:text-white/90' : 'text-gray-600 hover:bg-white/60 hover:shadow-soft'"
           >
             <!-- Glow effect on hover for non-active items -->
             <div v-if="!isActive(item.path)" class="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -51,8 +57,10 @@
           class="w-9 h-9 rounded-full ring-2 ring-white/60"
         />
         <div class="flex-1 min-w-0">
-          <p class="text-sm font-medium text-gray-800 truncate">Admin User</p>
-          <p class="text-caption text-gray-500">admin@teamify.com</p>
+          <p class="text-sm font-medium truncate transition-colors"
+             :class="isDark ? 'text-white/80' : 'text-gray-800'">Admin User</p>
+          <p class="text-caption transition-colors"
+             :class="isDark ? 'text-white/50' : 'text-gray-500'">admin@teamify.com</p>
         </div>
       </div>
     </div>
@@ -62,36 +70,40 @@
 <script setup>
 import { useRoute } from 'vue-router'
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useTheme } from '../../composables/useTheme'
 
 const route = useRoute()
+const { t } = useI18n()
+const { isDark } = useTheme()
 
-const menuItems = [
+const menuItems = computed(() => [
   {
     path: '/dashboard',
-    label: 'Dashboard',
+    label: t('nav.dashboard'),
     icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'
   },
   {
     path: '/teams',
-    label: 'Teams',
+    label: t('nav.teams'),
     icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z'
   },
   {
     path: '/employees',
-    label: 'Employees',
+    label: t('nav.employees'),
     icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'
   },
   {
     path: '/projects',
-    label: 'Projects',
+    label: t('nav.projects'),
     icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'
   },
   {
     path: '/settings',
-    label: 'Settings',
+    label: t('nav.settings'),
     icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'
   }
-]
+])
 
 const isActive = (path) => {
   return route.path === path

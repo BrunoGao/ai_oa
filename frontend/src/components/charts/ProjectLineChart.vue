@@ -16,23 +16,23 @@ const props = defineProps({
 const chartOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'rgba(106, 90, 249, 0.2)',
+    backgroundColor: 'rgba(15, 23, 42, 0.95)',
+    borderColor: 'rgba(139, 92, 246, 0.3)',
     borderWidth: 1,
     textStyle: {
-      color: '#374151',
+      color: '#e5e7eb',
       fontSize: 13
     },
     padding: 12,
     borderRadius: 8,
     shadowBlur: 10,
-    shadowColor: 'rgba(0, 0, 0, 0.08)'
+    shadowColor: 'rgba(0, 0, 0, 0.3)'
   },
   legend: {
     top: '2%',
     right: '5%',
     textStyle: {
-      color: '#6b7280',
+      color: 'rgba(255, 255, 255, 0.7)',
       fontSize: 12,
       fontFamily: 'Inter, sans-serif'
     },
@@ -41,27 +41,27 @@ const chartOption = computed(() => ({
     borderRadius: 2
   },
   grid: {
-    left: '5%',
-    right: '5%',
-    bottom: '5%',
+    left: '3%',
+    right: '3%',
+    bottom: '3%',
     top: '15%',
     containLabel: true
   },
   xAxis: {
     type: 'category',
     boundaryGap: false,
-    data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'],
+    data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     axisLine: {
       lineStyle: {
-        color: '#e5e7eb'
+        color: 'rgba(255, 255, 255, 0.1)'
       }
     },
     axisTick: {
       show: false
     },
     axisLabel: {
-      color: '#6b7280',
-      fontSize: 12,
+      color: 'rgba(255, 255, 255, 0.5)',
+      fontSize: 11,
       fontFamily: 'Inter, sans-serif'
     }
   },
@@ -75,13 +75,13 @@ const chartOption = computed(() => ({
     },
     splitLine: {
       lineStyle: {
-        color: 'rgba(0, 0, 0, 0.05)',
+        color: 'rgba(255, 255, 255, 0.05)',
         type: 'dashed'
       }
     },
     axisLabel: {
-      color: '#9ca3af',
-      fontSize: 12,
+      color: 'rgba(255, 255, 255, 0.4)',
+      fontSize: 11,
       fontFamily: 'Inter, sans-serif'
     }
   },
@@ -90,20 +90,20 @@ const chartOption = computed(() => ({
       name: 'Completed',
       type: 'line',
       smooth: true,
-      data: [5, 8, 12, 15, 18, 22, 25, 28, 32],
+      data: [85, 92, 78, 95, 88, 102, 98],
       lineStyle: {
-        color: '#22C55E',
+        color: '#10b981',
         width: 3,
-        shadowBlur: 8,
-        shadowColor: 'rgba(34, 197, 94, 0.3)',
+        shadowBlur: 12,
+        shadowColor: 'rgba(16, 185, 129, 0.5)',
         shadowOffsetY: 2
       },
       itemStyle: {
-        color: '#22C55E',
+        color: '#10b981',
         borderWidth: 2,
-        borderColor: '#fff'
+        borderColor: 'rgba(15, 23, 42, 0.8)'
       },
-      symbolSize: 6,
+      symbolSize: 8,
       areaStyle: {
         color: {
           type: 'linear',
@@ -114,11 +114,11 @@ const chartOption = computed(() => ({
           colorStops: [
             {
               offset: 0,
-              color: 'rgba(34, 197, 94, 0.25)'
+              color: 'rgba(16, 185, 129, 0.3)'
             },
             {
               offset: 1,
-              color: 'rgba(34, 197, 94, 0.02)'
+              color: 'rgba(16, 185, 129, 0)'
             }
           ]
         }
@@ -128,20 +128,20 @@ const chartOption = computed(() => ({
       name: 'In Progress',
       type: 'line',
       smooth: true,
-      data: [3, 5, 7, 9, 11, 13, 15, 16, 18],
+      data: [45, 52, 48, 55, 58, 62, 65],
       lineStyle: {
-        color: '#6A5AF9',
+        color: '#8b5cf6',
         width: 3,
-        shadowBlur: 8,
-        shadowColor: 'rgba(106, 90, 249, 0.3)',
+        shadowBlur: 12,
+        shadowColor: 'rgba(139, 92, 246, 0.5)',
         shadowOffsetY: 2
       },
       itemStyle: {
-        color: '#6A5AF9',
+        color: '#8b5cf6',
         borderWidth: 2,
-        borderColor: '#fff'
+        borderColor: 'rgba(15, 23, 42, 0.8)'
       },
-      symbolSize: 6,
+      symbolSize: 8,
       areaStyle: {
         color: {
           type: 'linear',
@@ -152,32 +152,71 @@ const chartOption = computed(() => ({
           colorStops: [
             {
               offset: 0,
-              color: 'rgba(106, 90, 249, 0.25)'
+              color: 'rgba(139, 92, 246, 0.25)'
             },
             {
               offset: 1,
-              color: 'rgba(106, 90, 249, 0.02)'
+              color: 'rgba(139, 92, 246, 0)'
             }
           ]
         }
       }
     },
     {
-      name: 'Planned',
+      name: 'Blocked',
       type: 'line',
       smooth: true,
-      data: [2, 4, 5, 7, 8, 10, 12, 14, 15],
+      data: [12, 8, 15, 10, 7, 5, 3],
       lineStyle: {
-        color: '#F97316',
+        color: '#f59e0b',
         width: 3,
-        shadowBlur: 8,
-        shadowColor: 'rgba(249, 115, 22, 0.3)',
+        shadowBlur: 12,
+        shadowColor: 'rgba(245, 158, 11, 0.5)',
         shadowOffsetY: 2
       },
       itemStyle: {
-        color: '#F97316',
+        color: '#f59e0b',
         borderWidth: 2,
-        borderColor: '#fff'
+        borderColor: 'rgba(15, 23, 42, 0.8)'
+      },
+      symbolSize: 8,
+      areaStyle: {
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [
+            {
+              offset: 0,
+              color: 'rgba(245, 158, 11, 0.2)'
+            },
+            {
+              offset: 1,
+              color: 'rgba(245, 158, 11, 0)'
+            }
+          ]
+        }
+      }
+    },
+    {
+      name: 'Cancelled',
+      type: 'line',
+      smooth: true,
+      data: [5, 3, 8, 4, 2, 1, 2],
+      lineStyle: {
+        color: '#ef4444',
+        width: 2,
+        type: 'dashed',
+        shadowBlur: 8,
+        shadowColor: 'rgba(239, 68, 68, 0.4)',
+        shadowOffsetY: 2
+      },
+      itemStyle: {
+        color: '#ef4444',
+        borderWidth: 2,
+        borderColor: 'rgba(15, 23, 42, 0.8)'
       },
       symbolSize: 6,
       areaStyle: {
@@ -190,11 +229,11 @@ const chartOption = computed(() => ({
           colorStops: [
             {
               offset: 0,
-              color: 'rgba(249, 115, 22, 0.25)'
+              color: 'rgba(239, 68, 68, 0.15)'
             },
             {
               offset: 1,
-              color: 'rgba(249, 115, 22, 0.02)'
+              color: 'rgba(239, 68, 68, 0)'
             }
           ]
         }
