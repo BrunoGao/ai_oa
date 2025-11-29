@@ -1,5 +1,5 @@
 <template>
-  <aside class="w-64 h-screen fixed left-0 top-0 flex flex-col backdrop-blur-md bg-white/55 border-r border-white/30 shadow-glass" style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
+  <aside class="w-64 h-screen fixed left-0 top-0 flex flex-col backdrop-blur-xl bg-white/70 border-r shadow-glass z-30" style="backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-right: 1px solid rgba(255, 255, 255, 0.3); box-shadow: inset 2px 0 4px 0 rgba(255, 255, 255, 0.25), 4px 0 24px rgba(106, 90, 249, 0.08);">
     <!-- Logo Area -->
     <div class="p-6 border-b border-white/30">
       <div class="flex items-center gap-3">

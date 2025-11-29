@@ -1,5 +1,5 @@
 <template>
-  <header class="sticky top-0 z-10 backdrop-blur-md bg-white/70 border-b border-white/30" style="backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
+  <header class="sticky top-0 z-20 backdrop-blur-xl bg-white/58 border-b border-white/30 shadow-sm" style="backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.5);">
     <div class="px-8 py-3 flex items-center justify-between">
       <!-- Welcome Section (more compact) -->
       <div>
