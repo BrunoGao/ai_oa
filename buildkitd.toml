@@ -1,0 +1,13 @@
+# BuildKit configuration for insecure registries
+
+[registry."host.docker.internal:15001"]
+  http = true
+  insecure = true
+
+[registry."localhost:15001"]
+  http = true
+  insecure = true
+
+[registry."localhost:15000"]
+  http = true
+  insecure = true

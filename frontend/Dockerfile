@@ -1,11 +1,12 @@
-# syntax=docker/dockerfile:1.4
 # 多阶段构建 Vue 3 前端镜像
 
 ###############################################################################
 # Stage 1: Builder - 构建前端资源
 ###############################################################################
-ARG REGISTRY_CACHE=localhost:5001
-FROM ${REGISTRY_CACHE}/node:20-alpine as builder
+# 构建参数 - 镜像缓存服务器
+ARG REGISTRY_CACHE=
+
+FROM ${REGISTRY_CACHE}library/node:20-alpine as builder
 
 # 构建参数
 ARG NPM_REGISTRY=https://registry.npmmirror.com
@@ -15,7 +16,10 @@ ARG BUILD_DATE
 # 设置工作目录
 WORKDIR /app
 
-# 配置 npm 镜像源
+# 配置 Alpine 镜像源为中科大（加速下载）
+RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories
+
+# 配置 npm 镜像源（淘宝镜像）
 RUN npm config set registry ${NPM_REGISTRY}
 
 # 复制依赖文件
@@ -37,7 +41,9 @@ RUN ls -la /app/dist
 ###############################################################################
 # Stage 2: Runtime - Nginx 静态文件服务
 ###############################################################################
-FROM ${REGISTRY_CACHE}/nginx:alpine as runtime
+ARG REGISTRY_CACHE=
+
+FROM ${REGISTRY_CACHE}library/nginx:alpine as runtime
 
 # 元数据标签
 ARG VERSION=dev
