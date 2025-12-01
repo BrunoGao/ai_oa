@@ -1,0 +1,202 @@
+name: CI - 代码检查和测试
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+      - develop
+
+env:
+  REGISTRY_HOST: localhost:5000
+  REGISTRY_CACHE: localhost:5001
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+jobs:
+  # Python 代码检查
+  python-lint:
+    name: Python 代码检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: 安装依赖
+        working-directory: ./backend
+        run: |
+          pip install --upgrade pip
+          pip install black ruff mypy -i https://pypi.mirrors.ustc.edu.cn/simple/
+
+      - name: 代码格式检查 (Black)
+        working-directory: ./backend
+        run: black --check .
+
+      - name: 代码质量检查 (Ruff)
+        working-directory: ./backend
+        run: ruff check .
+
+      - name: 类型检查 (Mypy)
+        working-directory: ./backend
+        run: mypy app --ignore-missing-imports || true
+
+  # Python 测试
+  python-test:
+    name: Python 单元测试
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: 安装依赖
+        working-directory: ./backend
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt -i https://pypi.mirrors.ustc.edu.cn/simple/
+          pip install pytest-html pytest-json-report -i https://pypi.mirrors.ustc.edu.cn/simple/
+
+      - name: 运行测试
+        working-directory: ./backend
+        env:
+          DATABASE_HOST: localhost
+          DATABASE_PORT: 5432
+          DATABASE_NAME: test_db
+          DATABASE_USER: postgres
+          DATABASE_PASSWORD: postgres
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+        run: |
+          mkdir -p reports
+          pytest tests/ \
+            --cov=app \
+            --cov-report=html:reports/coverage \
+            --cov-report=json:reports/coverage.json \
+            --cov-report=term \
+            --html=reports/test-results.html \
+            --self-contained-html \
+            --json-report \
+            --json-report-file=reports/test-summary.json \
+            --junitxml=reports/junit.xml
+
+      - name: 上传测试报告
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-reports
+          path: backend/reports/
+          retention-days: 30
+
+      - name: 生成测试摘要
+        if: always()
+        run: |
+          cd backend/reports
+          if [ -f test-summary.json ]; then
+            python3 << 'EOF'
+          import json
+          with open('test-summary.json') as f:
+              data = json.load(f)
+              summary = data.get('summary', {})
+              print(f"## 测试结果")
+              print(f"- ✅ 通过: {summary.get('passed', 0)}")
+              print(f"- ❌ 失败: {summary.get('failed', 0)}")
+              print(f"- ⏭️ 跳过: {summary.get('skipped', 0)}")
+              print(f"- 总计: {summary.get('total', 0)}")
+          EOF
+          fi
+
+  # Frontend 检查
+  frontend-lint:
+    name: Frontend 代码检查
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: ./frontend
+        run: npm ci --registry=https://registry.npmmirror.com
+
+      - name: 代码检查
+        working-directory: ./frontend
+        run: |
+          # 如果有 lint 脚本则运行
+          if grep -q "\"lint\"" package.json; then
+            npm run lint || true
+          fi
+
+  # Frontend 构建测试
+  frontend-build:
+    name: Frontend 构建测试
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 安装依赖
+        working-directory: ./frontend
+        run: npm ci --registry=https://registry.npmmirror.com
+
+      - name: 构建
+        working-directory: ./frontend
+        run: npm run build
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+          retention-days: 7

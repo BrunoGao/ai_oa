@@ -1,0 +1,169 @@
+name: Deploy - 自动部署
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: '部署环境'
+        required: true
+        type: choice
+        options:
+          - dev
+          - prod
+      version:
+        description: '镜像版本'
+        required: false
+        default: 'latest'
+
+env:
+  REGISTRY_HOST: localhost:5000
+  PROJECT_NAME: fastapi-template
+
+jobs:
+  deploy-dev:
+    name: 部署到开发环境
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event.inputs.environment == 'dev'
+    environment:
+      name: development
+      url: http://dev.example.com
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: 配置 kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG_DEV }}" > ~/.kube/config
+
+      - name: 获取版本
+        id: version
+        run: |
+          VERSION=${{ github.event.inputs.version || 'latest' }}
+          if [ "$VERSION" == "latest" ]; then
+            VERSION=main-$(git rev-parse --short HEAD)
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: 部署到 K8s
+        run: |
+          # 创建环境配置
+          cat > .env.k8s.dev <<EOF
+          ENVIRONMENT=dev
+          VERSION=${{ steps.version.outputs.version }}
+          DEBUG=false
+          DOMAIN=dev.example.com
+          DATABASE_NAME=${{ secrets.DEV_DATABASE_NAME }}
+          DATABASE_USER=${{ secrets.DEV_DATABASE_USER }}
+          DATABASE_PASSWORD=${{ secrets.DEV_DATABASE_PASSWORD }}
+          REDIS_PASSWORD=${{ secrets.DEV_REDIS_PASSWORD }}
+          SECRET_KEY=${{ secrets.DEV_SECRET_KEY }}
+          BACKEND_REPLICAS=2
+          FRONTEND_REPLICAS=2
+          EOF
+
+          # 执行部署
+          chmod +x deploy_k8s.sh
+          ./deploy_k8s.sh dev ${{ steps.version.outputs.version }}
+
+      - name: 验证部署
+        run: |
+          kubectl rollout status deployment/backend -n fastapi-template-dev --timeout=300s
+          kubectl rollout status deployment/frontend -n fastapi-template-dev --timeout=300s
+
+      - name: 健康检查
+        run: |
+          echo "等待服务就绪..."
+          sleep 30
+
+          # 端口转发进行健康检查
+          kubectl port-forward svc/backend-service 8000:8000 -n fastapi-template-dev &
+          PF_PID=$!
+          sleep 5
+
+          # 健康检查
+          if curl -f http://localhost:8000/api/v1/health/; then
+            echo "✅ 健康检查通过"
+          else
+            echo "❌ 健康检查失败"
+            kill $PF_PID
+            exit 1
+          fi
+
+          kill $PF_PID
+
+  deploy-prod:
+    name: 部署到生产环境
+    runs-on: ubuntu-latest
+    if: github.event.inputs.environment == 'prod'
+    environment:
+      name: production
+      url: https://example.com
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: 配置 kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG_PROD }}" > ~/.kube/config
+
+      - name: 获取版本
+        id: version
+        run: |
+          VERSION=${{ github.event.inputs.version }}
+          if [ -z "$VERSION" ] || [ "$VERSION" == "latest" ]; then
+            echo "❌ 生产环境必须指定版本号"
+            exit 1
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: 部署前检查
+        run: |
+          echo "📋 部署清单"
+          echo "环境: 生产环境"
+          echo "版本: ${{ steps.version.outputs.version }}"
+          echo "镜像: ${{ env.REGISTRY_HOST }}/${{ env.PROJECT_NAME }}-backend:${{ steps.version.outputs.version }}"
+          echo ""
+          echo "⚠️ 请确认以上信息无误"
+
+      - name: 部署到 K8s
+        run: |
+          # 创建环境配置
+          cat > .env.k8s.prod <<EOF
+          ENVIRONMENT=prod
+          VERSION=${{ steps.version.outputs.version }}
+          DEBUG=false
+          DOMAIN=example.com
+          DATABASE_NAME=${{ secrets.PROD_DATABASE_NAME }}
+          DATABASE_USER=${{ secrets.PROD_DATABASE_USER }}
+          DATABASE_PASSWORD=${{ secrets.PROD_DATABASE_PASSWORD }}
+          REDIS_PASSWORD=${{ secrets.PROD_REDIS_PASSWORD }}
+          SECRET_KEY=${{ secrets.PROD_SECRET_KEY }}
+          BACKEND_REPLICAS=3
+          FRONTEND_REPLICAS=3
+          EOF
+
+          # 执行部署
+          chmod +x deploy_k8s.sh
+          ./deploy_k8s.sh prod ${{ steps.version.outputs.version }}
+
+      - name: 验证部署
+        run: |
+          kubectl rollout status deployment/backend -n fastapi-template-prod --timeout=600s
+          kubectl rollout status deployment/frontend -n fastapi-template-prod --timeout=600s
+
+      - name: 发送部署通知
+        if: always()
+        run: |
+          echo "📧 发送生产环境部署通知"
+          # 实现通知逻辑

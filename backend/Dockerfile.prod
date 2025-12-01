@@ -1,0 +1,91 @@
+# syntax=docker/dockerfile:1.4
+# 多阶段构建 FastAPI 后端镜像 - 生产环境优化版
+
+###############################################################################
+# Stage 1: Builder - 安装依赖
+###############################################################################
+ARG REGISTRY_CACHE=localhost:5001
+FROM ${REGISTRY_CACHE}/python:3.11-slim as builder
+
+# 构建参数
+ARG PIP_INDEX_URL=https://pypi.mirrors.ustc.edu.cn/simple/
+ARG PIP_TRUSTED_HOST=pypi.mirrors.ustc.edu.cn
+
+# 设置工作目录
+WORKDIR /app
+
+# 安装系统依赖
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# 创建虚拟环境
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# 复制依赖文件
+COPY requirements.txt .
+
+# 安装 Python 依赖 (使用 BuildKit 缓存挂载加速)
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install --upgrade pip && \
+    pip install --no-cache-dir \
+    --index-url ${PIP_INDEX_URL} \
+    --trusted-host ${PIP_TRUSTED_HOST} \
+    -r requirements.txt
+
+###############################################################################
+# Stage 2: Runtime - 最小化运行镜像
+###############################################################################
+FROM ${REGISTRY_CACHE}/python:3.11-slim as runtime
+
+# 元数据标签
+ARG VERSION=dev
+ARG BUILD_DATE
+LABEL org.opencontainers.image.title="FastAPI Template Backend" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.created="${BUILD_DATE}" \
+      org.opencontainers.image.description="FastAPI enterprise template backend"
+
+# 创建非 root 用户
+RUN groupadd -r appuser && useradd -r -g appuser appuser
+
+# 安装运行时依赖
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq5 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# 设置工作目录
+WORKDIR /app
+
+# 从 builder 复制虚拟环境
+COPY --from=builder /opt/venv /opt/venv
+
+# 激活虚拟环境
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONIOENCODING=utf-8
+
+# 复制应用代码
+COPY --chown=appuser:appuser . .
+
+# 创建必要的目录
+RUN mkdir -p logs static templates && \
+    chown -R appuser:appuser logs static templates
+
+# 切换到非 root 用户
+USER appuser
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f http://localhost:8000/api/v1/health/ || exit 1
+
+# 暴露端口
+EXPOSE 8000
+
+# 启动命令
+CMD ["python", "run.py"]
