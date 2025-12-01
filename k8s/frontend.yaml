@@ -3,11 +3,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: frontend
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
   labels:
     app: frontend
 spec:
-  replicas: ${FRONTEND_REPLICAS:-2}
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: localhost:5000/fastapi-template-frontend:${VERSION:-latest}
+          image: ${REGISTRY_HOST}/fastapi-template-frontend:${VERSION:-latest}
           imagePullPolicy: Always
           ports:
             - containerPort: 80
@@ -59,7 +59,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: frontend-service
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
 spec:
   selector:
     app: frontend
@@ -67,4 +67,5 @@ spec:
     - protocol: TCP
       port: 80
       targetPort: 80
-  type: ClusterIP
+      nodePort: ${FRONTEND_PORT}
+  type: NodePort

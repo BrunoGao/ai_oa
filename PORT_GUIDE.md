@@ -8,7 +8,7 @@
 |---------|----------|----------|------------|-------|-------|----------|
 | **本地开发** (`start_app.sh`) | 5115 | 6115 | - | - | - | `backend/.env` |
 | **Docker Compose** | 15115 | 16115 | 15432 | 16379 | 18080 | `.env.prod` |
-| **Kubernetes** | 25115 | 26115 | 25432 | 26379 | - | `.env.k8s` |
+| **Kubernetes** | 30115 | 31115 | 30432 | 30379 | - | `.env.k8s` |
 
 ## 访问地址
 
@@ -42,10 +42,10 @@ export $(grep -v '^#' .env.k8s | xargs)
 ./deploy_k8s.sh
 
 # 访问地址（NodePort 方式）
-后端 API: http://localhost:25115
-前端应用: http://localhost:26115
-PostgreSQL: localhost:25432
-Redis: localhost:26379
+后端 API: http://localhost:30115
+前端应用: http://localhost:31115
+PostgreSQL: localhost:30432
+Redis: localhost:30379
 
 # 访问地址（Ingress 方式）
 前端应用: http://fastapi-template.local
@@ -65,11 +65,11 @@ Redis: localhost:26379
   - 16379: Redis
   - 18080: Nginx HTTP
   - 18443: Nginx HTTPS
-- **2xxxx**: Kubernetes NodePort 端口段
-  - 25115: 后端 API
-  - 26115: 前端应用
-  - 25432: PostgreSQL
-  - 26379: Redis
+- **3xxxx**: Kubernetes NodePort 端口段 (30000-32767)
+  - 30115: 后端 API
+  - 31115: 前端应用
+  - 30432: PostgreSQL
+  - 30379: Redis
 
 ## 配置文件管理
 

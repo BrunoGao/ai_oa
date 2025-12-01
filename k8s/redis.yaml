@@ -3,7 +3,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: redis-pvc
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
 spec:
   accessModes:
     - ReadWriteOnce
@@ -17,7 +17,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: redis
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
   labels:
     app: redis
 spec:
@@ -32,7 +32,7 @@ spec:
     spec:
       containers:
         - name: redis
-          image: localhost:5001/redis:7-alpine
+          image: redis:7-alpine
           ports:
             - containerPort: 6379
               name: redis
@@ -78,7 +78,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: redis-service
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
 spec:
   selector:
     app: redis
@@ -86,4 +86,5 @@ spec:
     - protocol: TCP
       port: 6379
       targetPort: 6379
-  type: ClusterIP
+      nodePort: ${REDIS_PORT}
+  type: NodePort

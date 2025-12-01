@@ -3,7 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: fastapi-ingress
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
   annotations:
     nginx.ingress.kubernetes.io/rewrite-target: /
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
@@ -12,9 +12,9 @@ metadata:
     nginx.ingress.kubernetes.io/proxy-send-timeout: "60"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
 spec:
-  ingressClassName: nginx
+  ingressClassName: ${INGRESS_CLASS:-nginx}
   rules:
-    - host: ${DOMAIN:-localhost}
+    - host: ${INGRESS_HOST:-fastapi-template.local}
       http:
         paths:
           # API 路由到后端
@@ -56,7 +56,7 @@ spec:
 # kind: Ingress
 # metadata:
 #   name: fastapi-ingress-tls
-#   namespace: fastapi-template-${ENVIRONMENT}
+#   namespace: ${NAMESPACE}
 #   annotations:
 #     cert-manager.io/cluster-issuer: letsencrypt-prod
 # spec:

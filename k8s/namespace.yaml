@@ -1,6 +1,14 @@
 apiVersion: v1
 kind: Namespace
 metadata:
+  name: fastapi
+  labels:
+    name: fastapi
+    environment: development
+---
+apiVersion: v1
+kind: Namespace
+metadata:
   name: fastapi-template-dev
   labels:
     name: fastapi-template-dev

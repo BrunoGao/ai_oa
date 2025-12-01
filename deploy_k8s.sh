@@ -3,8 +3,8 @@
 ###############################################################################
 # FastAPI Template - Kubernetes 部署脚本
 # 功能: 部署应用到 Kubernetes 集群
-# 使用: ./deploy_k8s.sh [environment] [version]
-# 示例: ./deploy_k8s.sh dev v1.0.0
+# 使用: ./deploy_k8s.sh
+# 示例: export $(grep -v '^#' .env.k8s | xargs) && ./deploy_k8s.sh
 ###############################################################################
 
 set -e
@@ -17,8 +17,6 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 # 默认配置
-ENVIRONMENT=${1:-dev}
-VERSION=${2:-latest}
 K8S_DIR="./k8s"
 
 # 日志函数
@@ -40,18 +38,24 @@ log_error() {
 
 # 显示使用说明
 show_usage() {
-    echo "使用方法: $0 [environment] [version]"
+    echo "使用方法: $0"
     echo ""
-    echo "参数:"
-    echo "  environment    部署环境: dev | prod (默认: dev)"
-    echo "  version        镜像版本号 (默认: latest)"
+    echo "配置文件: .env.k8s"
+    echo ""
+    echo "部署步骤:"
+    echo "  1. 编辑 .env.k8s 配置文件，设置环境变量"
+    echo "  2. 运行部署脚本: $0"
     echo ""
     echo "示例:"
-    echo "  $0 dev                    # 部署开发环境，使用 latest 版本"
-    echo "  $0 prod v1.0.0            # 部署生产环境，使用 v1.0.0 版本"
+    echo "  export \$(grep -v '^#' .env.k8s | xargs)"
+    echo "  ./deploy_k8s.sh"
     echo ""
-    echo "环境变量配置:"
-    echo "  请在部署前配置 .env.k8s.${ENVIRONMENT} 文件"
+    echo "环境变量说明:"
+    echo "  NAMESPACE          - Kubernetes 命名空间"
+    echo "  VERSION            - 镜像版本号"
+    echo "  REGISTRY_HOST      - 镜像仓库地址"
+    echo "  BACKEND_PORT       - 后端 NodePort 端口"
+    echo "  FRONTEND_PORT      - 前端 NodePort 端口"
     echo ""
 }
 
@@ -59,12 +63,6 @@ show_usage() {
 if [ "$1" == "-h" ] || [ "$1" == "--help" ]; then
     show_usage
     exit 0
-fi
-
-if [ "$ENVIRONMENT" != "dev" ] && [ "$ENVIRONMENT" != "prod" ]; then
-    log_error "无效的环境: $ENVIRONMENT (必须是 dev 或 prod)"
-    show_usage
-    exit 1
 fi
 
 # 检查 kubectl
@@ -85,49 +83,28 @@ check_kubectl() {
 
 # 加载环境配置
 load_env() {
-    local ENV_FILE=".env.k8s.${ENVIRONMENT}"
+    local ENV_FILE=".env.k8s"
 
     if [ ! -f "$ENV_FILE" ]; then
-        log_warning "环境配置文件不存在: $ENV_FILE"
-        log_info "使用默认配置创建配置文件"
-
-        # 创建默认配置
-        cat > "$ENV_FILE" <<EOF
-# K8s 部署配置 - ${ENVIRONMENT} 环境
-ENVIRONMENT=${ENVIRONMENT}
-VERSION=${VERSION}
-DEBUG=false
-
-# 域名配置
-DOMAIN=localhost
-
-# 数据库配置
-DATABASE_NAME=template_${ENVIRONMENT}
-DATABASE_USER=postgres
-DATABASE_PASSWORD=CHANGE_THIS_PASSWORD
-
-# Redis 配置
-REDIS_PASSWORD=
-
-# 安全配置
-SECRET_KEY=CHANGE_THIS_SECRET_KEY
-
-# 副本数量
-BACKEND_REPLICAS=2
-FRONTEND_REPLICAS=2
-EOF
-        log_warning "请编辑 $ENV_FILE 配置正确的值"
-        log_warning "特别是数据库密码和 SECRET_KEY"
-
-        if [ "$ENVIRONMENT" == "prod" ]; then
-            log_error "生产环境必须配置正确的环境变量"
-            exit 1
-        fi
+        log_error "环境配置文件不存在: $ENV_FILE"
+        log_info "请先创建 .env.k8s 配置文件"
+        exit 1
     fi
 
     log_info "加载环境配置: $ENV_FILE"
-    export $(grep -v '^#' "$ENV_FILE" | xargs)
+    set -a
+    source "$ENV_FILE"
+    set +a
+
+    # 设置默认值
+    export NAMESPACE=${NAMESPACE:-fastapi}
+    export VERSION=${VERSION:-latest}
+    export ENVIRONMENT=${ENVIRONMENT:-development}
+
     log_success "环境配置加载完成"
+    log_info "命名空间: $NAMESPACE"
+    log_info "环境: $ENVIRONMENT"
+    log_info "版本: $VERSION"
 }
 
 # 替换模板变量
@@ -145,8 +122,8 @@ create_namespace() {
     local TEMP_FILE=$(mktemp)
     substitute_vars "$K8S_DIR/namespace.yaml" "$TEMP_FILE"
 
-    if kubectl get namespace "fastapi-template-${ENVIRONMENT}" &> /dev/null; then
-        log_info "命名空间已存在: fastapi-template-${ENVIRONMENT}"
+    if kubectl get namespace "$NAMESPACE" &> /dev/null; then
+        log_info "命名空间已存在: $NAMESPACE"
     else
         kubectl apply -f "$TEMP_FILE"
         log_success "命名空间创建成功"
@@ -197,7 +174,7 @@ deploy_postgres() {
     log_info "等待 PostgreSQL 就绪..."
     kubectl wait --for=condition=ready pod \
         -l app=postgres \
-        -n "fastapi-template-${ENVIRONMENT}" \
+        -n "$NAMESPACE" \
         --timeout=300s || log_warning "PostgreSQL 就绪等待超时"
 }
 
@@ -217,7 +194,7 @@ deploy_redis() {
     log_info "等待 Redis 就绪..."
     kubectl wait --for=condition=ready pod \
         -l app=redis \
-        -n "fastapi-template-${ENVIRONMENT}" \
+        -n "$NAMESPACE" \
         --timeout=180s || log_warning "Redis 就绪等待超时"
 }
 
@@ -268,19 +245,19 @@ check_deployment() {
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     log_info "Pods 状态:"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    kubectl get pods -n "fastapi-template-${ENVIRONMENT}" -o wide
+    kubectl get pods -n "$NAMESPACE" -o wide
 
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     log_info "Services 状态:"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    kubectl get services -n "fastapi-template-${ENVIRONMENT}"
+    kubectl get services -n "$NAMESPACE"
 
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     log_info "Ingress 状态:"
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-    kubectl get ingress -n "fastapi-template-${ENVIRONMENT}"
+    kubectl get ingress -n "$NAMESPACE"
 
     echo ""
 }
@@ -294,18 +271,23 @@ show_access_info() {
     echo ""
     echo "  🌍 环境:         ${ENVIRONMENT}"
     echo "  📦 版本:         ${VERSION}"
-    echo "  🏷️  命名空间:     fastapi-template-${ENVIRONMENT}"
+    echo "  🏷️  命名空间:     ${NAMESPACE}"
     echo ""
-    echo "  访问地址:"
-    echo "  - 前端:          http://${DOMAIN}"
-    echo "  - API 文档:      http://${DOMAIN}/docs"
-    echo "  - 健康检查:      http://${DOMAIN}/api/v1/health/"
+    echo "  访问地址 (NodePort):"
+    echo "  - 后端 API:      http://localhost:${BACKEND_PORT}"
+    echo "  - 前端应用:      http://localhost:${FRONTEND_PORT}"
+    echo "  - API 文档:      http://localhost:${BACKEND_PORT}/docs"
+    echo "  - 健康检查:      http://localhost:${BACKEND_PORT}/api/v1/health/"
+    echo ""
+    echo "  访问地址 (Ingress):"
+    echo "  - 前端应用:      http://${INGRESS_HOST}"
+    echo "  - API 文档:      http://${INGRESS_HOST}/api/docs"
     echo ""
     echo "  常用命令:"
-    echo "  - 查看 Pods:     kubectl get pods -n fastapi-template-${ENVIRONMENT}"
-    echo "  - 查看日志:      kubectl logs -f deployment/backend -n fastapi-template-${ENVIRONMENT}"
-    echo "  - 端口转发:      kubectl port-forward svc/backend-service 8000:8000 -n fastapi-template-${ENVIRONMENT}"
-    echo "  - 删除部署:      kubectl delete namespace fastapi-template-${ENVIRONMENT}"
+    echo "  - 查看 Pods:     kubectl get pods -n ${NAMESPACE}"
+    echo "  - 查看日志:      kubectl logs -f deployment/backend -n ${NAMESPACE}"
+    echo "  - 端口转发:      kubectl port-forward svc/backend-service 8000:8000 -n ${NAMESPACE}"
+    echo "  - 删除部署:      kubectl delete namespace ${NAMESPACE}"
     echo ""
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo ""

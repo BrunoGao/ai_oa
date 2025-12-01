@@ -3,11 +3,11 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: backend
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
   labels:
     app: backend
 spec:
-  replicas: ${BACKEND_REPLICAS:-2}
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -24,7 +24,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: localhost:5000/fastapi-template-backend:${VERSION:-latest}
+          image: ${REGISTRY_HOST}/fastapi-template-backend:${VERSION:-latest}
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
@@ -129,7 +129,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: backend-service
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
 spec:
   selector:
     app: backend
@@ -137,7 +137,8 @@ spec:
     - protocol: TCP
       port: 8000
       targetPort: 8000
-  type: ClusterIP
+      nodePort: ${BACKEND_PORT}
+  type: NodePort
 
 ---
 # HPA (Horizontal Pod Autoscaler)
@@ -145,7 +146,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: backend-hpa
-  namespace: fastapi-template-${ENVIRONMENT}
+  namespace: ${NAMESPACE}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
